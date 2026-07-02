@@ -1,0 +1,105 @@
+.results-page {
+  min-height: 100vh;
+  padding: clamp(20px, 4vw, 40px) 20px 80px;
+}
+
+.results-header {
+  max-width: 1040px;
+  margin: 0 auto clamp(28px, 6vh, 48px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.results-header__mast {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.results-main {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.ghost-button,
+.primary-button,
+.secondary-button {
+  border-radius: 999px;
+  padding: 11px 22px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.ghost-button {
+  background: transparent;
+  border-color: var(--hairline-strong);
+  color: var(--ink-soft);
+}
+
+.ghost-button:hover {
+  border-color: var(--green-800);
+  color: var(--green-900);
+}
+
+.primary-button {
+  background: var(--rust);
+  color: var(--paper-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.primary-button:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lift);
+}
+
+.secondary-button {
+  background: transparent;
+  border-color: var(--green-800);
+  color: var(--green-900);
+}
+
+.secondary-button:hover {
+  background: rgba(26, 58, 44, 0.06);
+}
+
+.download-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.futuras-section {
+  background: var(--paper-raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  padding: 6px 22px;
+  box-shadow: var(--shadow-card);
+}
+
+.futuras-toggle {
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 14px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--green-900);
+}
+
+.futuras-toggle__count {
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+
+.futuras-section:has(.futuras-table-wrap) {
+  padding-bottom: 18px;
+}

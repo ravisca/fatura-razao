@@ -1,0 +1,8 @@
+services:
+  fatura-razao:
+    build: .
+    container_name: fatura-razao
+    restart: unless-stopped
+    ports:
+      - "8080:8000"
+    # Sem volumes de dados de proposito: nada e persistido, cada request e processada em memoria.

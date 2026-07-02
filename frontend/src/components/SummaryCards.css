@@ -1,0 +1,55 @@
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.summary-card {
+  background: var(--paper-raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-card);
+}
+
+.summary-card--hero {
+  background: var(--green-900);
+  border-color: var(--green-900);
+  color: var(--paper-raised);
+  grid-column: span 2;
+}
+
+.summary-card__label {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  letter-spacing: 0.05em;
+  color: var(--ink-faint);
+}
+
+.summary-card--hero .summary-card__label {
+  color: rgba(250, 246, 234, 0.65);
+}
+
+.summary-card__value {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--green-900);
+}
+
+.summary-card--hero .summary-card__value {
+  color: var(--gold-soft);
+  font-size: clamp(30px, 4vw, 38px);
+}
+
+.summary-card__value--sm {
+  font-size: 22px;
+  color: var(--green-800);
+}
+
+@media (max-width: 560px) {
+  .summary-card--hero {
+    grid-column: span 1;
+  }
+}
