@@ -139,6 +139,8 @@ def parse_fatura(pdf_source):
                         cand = stream[j]['text'].strip()
                         if (cand and not _is_noise(cand) and not _is_subtotal(cand)
                                 and not _parse_main_line(cand) and not re.search(r'\d', cand)
+                                and not cand.startswith('Lançamentos')
+                                and 'internacionai' not in cand.lower()
                                 and len(cand.split()) <= 5):
                             cardholder_names.add(cand)
                             break

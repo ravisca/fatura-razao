@@ -114,5 +114,11 @@ if FRONTEND_DIST.exists():
     async def spa(full_path: str):
         candidate = FRONTEND_DIST / full_path
         if full_path and candidate.is_file():
+            # assets tem hash no nome -> podem ser cacheados agressivamente
             return FileResponse(candidate)
-        return FileResponse(FRONTEND_DIST / "index.html")
+        # index.html nunca deve ser cacheado, senao o usuario fica preso numa versao
+        # antiga apos um deploy (o HTML referencia os bundles com hash).
+        return FileResponse(
+            FRONTEND_DIST / "index.html",
+            headers={"Cache-Control": "no-cache, must-revalidate"},
+        )

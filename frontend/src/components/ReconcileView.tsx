@@ -1,8 +1,47 @@
-import { useRef, useState } from 'react'
-import { reconcile, ReconcileResult, ApiError } from '../api'
+import { useMemo, useRef, useState } from 'react'
+import { reconcile, ReconcileResult, ApiError, FaturaLancamento, Match } from '../api'
 import { formatBRL } from '../utils/currency'
 import { downloadCsv } from '../utils/csvDownload'
 import './ReconcileView.css'
+
+function numBR(n: number): string {
+  return n.toFixed(2).replace('.', ',')
+}
+
+function csvLine(cells: (string | number)[]): string {
+  return cells
+    .map((c) => {
+      const s = String(c)
+      return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
+    })
+    .join(';')
+}
+
+function buildSoFaturaCsv(rows: FaturaLancamento[]): string {
+  const lines = [
+    csvLine(['cartao', 'data', 'estabelecimento', 'parcela', 'categoria_cidade', 'valor']),
+    ...rows.map((r) =>
+      csvLine([r.cartao, r.data, r.estabelecimento, r.parcela, r.categoria_cidade, numBR(r.valor)]),
+    ),
+  ]
+  return '﻿' + lines.join('\r\n') + '\r\n'
+}
+
+function buildConciliadosCsv(rows: Match[]): string {
+  const lines = [
+    csvLine([
+      'confianca', 'valor', 'fatura_data', 'fatura_estabelecimento',
+      'fatura_cartao', 'app_data', 'app_descricao', 'app_categoria',
+    ]),
+    ...rows.map((m) =>
+      csvLine([
+        m.confianca, numBR(m.valor), m.fatura.data, m.fatura.estabelecimento,
+        m.fatura.cartao, m.app.data, m.app.descricao, m.app.categoria,
+      ]),
+    ),
+  ]
+  return '﻿' + lines.join('\r\n') + '\r\n'
+}
 
 interface Props {
   onSwitchMode: () => void
@@ -23,9 +62,41 @@ export default function ReconcileView({ onSwitchMode }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<ReconcileResult | null>(null)
   const [tab, setTab] = useState<Tab>('so_fatura')
+  const [selectedCards, setSelectedCards] = useState<Set<string>>(new Set())
 
   const faturaRef = useRef<HTMLInputElement>(null)
   const appRef = useRef<HTMLInputElement>(null)
+
+  function toggleCard(name: string) {
+    setSelectedCards((prev) => {
+      const next = new Set(prev)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
+      return next
+    })
+  }
+
+  // cartões derivados dos lançamentos reais (não da lista de titulares do parser,
+  // que pode conter ruídos como "Lançamentos internacionais"); ordenados por nome.
+  const availableCards = useMemo(() => {
+    if (!result) return []
+    const set = new Set<string>()
+    result.so_fatura.forEach((t) => set.add(t.cartao))
+    result.conciliados.forEach((m) => set.add(m.fatura.cartao))
+    return [...set].sort()
+  }, [result])
+
+  const soFaturaView = useMemo(() => {
+    if (!result) return []
+    if (selectedCards.size === 0) return result.so_fatura
+    return result.so_fatura.filter((t) => selectedCards.has(t.cartao))
+  }, [result, selectedCards])
+
+  const conciliadosView = useMemo(() => {
+    if (!result) return []
+    if (selectedCards.size === 0) return result.conciliados
+    return result.conciliados.filter((m) => selectedCards.has(m.fatura.cartao))
+  }, [result, selectedCards])
 
   async function run() {
     if (!faturaPdf || !appCsv) return
@@ -48,6 +119,7 @@ export default function ReconcileView({ onSwitchMode }: Props) {
     setAppCsv(null)
     setError(null)
     setStatus('idle')
+    setSelectedCards(new Set())
   }
 
   const vencTag = result?.vencimento?.replaceAll('/', '-') ?? ''
@@ -160,10 +232,32 @@ export default function ReconcileView({ onSwitchMode }: Props) {
               </button>
             </div>
 
+            {tab !== 'so_app' && availableCards.length > 1 && (
+              <div className="rec-cardfilter">
+                <span className="rec-cardfilter__label">Cartão:</span>
+                <button
+                  className={`rec-chip ${selectedCards.size === 0 ? 'rec-chip--active' : ''}`}
+                  onClick={() => setSelectedCards(new Set())}
+                >
+                  Todos
+                </button>
+                {availableCards.map((name) => (
+                  <button
+                    key={name}
+                    className={`rec-chip ${selectedCards.has(name) ? 'rec-chip--active' : ''}`}
+                    onClick={() => toggleCard(name)}
+                    aria-pressed={selectedCards.has(name)}
+                  >
+                    {name.split(' ')[0]}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {tab === 'so_fatura' && (
               <Panel
                 onDownload={() =>
-                  downloadCsv(result.csv_so_fatura, `conciliacao_${vencTag}_so_fatura.csv`)
+                  downloadCsv(buildSoFaturaCsv(soFaturaView), `conciliacao_${vencTag}_so_fatura.csv`)
                 }
                 downloadLabel="Baixar 'só na fatura'"
               >
@@ -187,7 +281,7 @@ export default function ReconcileView({ onSwitchMode }: Props) {
                     </tr>
                   </thead>
                   <tbody>
-                    {result.so_fatura.map((t, i) => (
+                    {soFaturaView.map((t, i) => (
                       <tr key={i}>
                         <td className="rec-td--muted">{t.cartao.split(' ')[0]}</td>
                         <td className="mono">{t.data}</td>
@@ -198,6 +292,7 @@ export default function ReconcileView({ onSwitchMode }: Props) {
                     ))}
                   </tbody>
                 </table>
+                <p className="rec-count mono">{soFaturaView.length} lançamento(s)</p>
               </Panel>
             )}
 
@@ -239,7 +334,7 @@ export default function ReconcileView({ onSwitchMode }: Props) {
             {tab === 'conciliados' && (
               <Panel
                 onDownload={() =>
-                  downloadCsv(result.csv_conciliados, `conciliacao_${vencTag}_conciliados.csv`)
+                  downloadCsv(buildConciliadosCsv(conciliadosView), `conciliacao_${vencTag}_conciliados.csv`)
                 }
                 downloadLabel="Baixar conciliados"
               >
@@ -254,7 +349,7 @@ export default function ReconcileView({ onSwitchMode }: Props) {
                     </tr>
                   </thead>
                   <tbody>
-                    {result.conciliados.map((m, i) => (
+                    {conciliadosView.map((m, i) => (
                       <tr key={i}>
                         <td className="mono">{m.fatura.data}</td>
                         <td>{m.fatura.estabelecimento}</td>
@@ -269,6 +364,7 @@ export default function ReconcileView({ onSwitchMode }: Props) {
                     ))}
                   </tbody>
                 </table>
+                <p className="rec-count mono">{conciliadosView.length} lançamento(s)</p>
               </Panel>
             )}
           </>
