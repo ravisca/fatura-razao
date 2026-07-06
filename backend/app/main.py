@@ -8,6 +8,13 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 
 from .fatura_parser import parse_fatura, to_csv_string, FaturaParseError
+from .app_csv_parser import parse_app_csv, AppCsvParseError
+from .reconcile import (
+    reconcile,
+    conciliados_to_csv,
+    so_fatura_to_csv,
+    so_app_to_csv,
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("fatura-api")
@@ -46,6 +53,50 @@ async def parse(file: UploadFile = File(...)):
 
     result["csv_atual"] = to_csv_string(result["transactions_atual"])
     result["csv_futuras"] = to_csv_string(result["transactions_futuras"])
+    return result
+
+
+@app.post("/api/reconcile")
+async def reconcile_endpoint(
+    fatura: UploadFile = File(...),
+    app_csv: UploadFile = File(...),
+):
+    if not fatura.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="A fatura deve ser um arquivo PDF.")
+    if not app_csv.filename.lower().endswith(".csv"):
+        raise HTTPException(status_code=400, detail="O extrato do app deve ser um arquivo CSV.")
+
+    fatura_bytes = await fatura.read()
+    app_bytes = await app_csv.read()
+    if len(fatura_bytes) > MAX_UPLOAD_BYTES or len(app_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="Arquivo muito grande (limite 20 MB).")
+    if not fatura_bytes or not app_bytes:
+        raise HTTPException(status_code=400, detail="Um dos arquivos está vazio.")
+
+    try:
+        fatura_result = parse_fatura(io.BytesIO(fatura_bytes))
+    except FaturaParseError as exc:
+        logger.info("Falha esperada ao processar fatura: %s", exc)
+        raise HTTPException(status_code=422, detail=f"Fatura: {exc}")
+    except Exception:
+        logger.exception("Erro inesperado ao processar fatura na conciliação")
+        raise HTTPException(status_code=500, detail="Erro interno ao processar o PDF da fatura.")
+
+    try:
+        app_rows = parse_app_csv(app_bytes)
+    except AppCsvParseError as exc:
+        logger.info("Falha esperada ao processar CSV do app: %s", exc)
+        raise HTTPException(status_code=422, detail=f"CSV do app: {exc}")
+    except Exception:
+        logger.exception("Erro inesperado ao processar CSV do app")
+        raise HTTPException(status_code=500, detail="Erro interno ao processar o CSV do app.")
+
+    result = reconcile(fatura_result["transactions_atual"], app_rows)
+    result["vencimento"] = fatura_result.get("vencimento", "")
+    result["cardholders"] = fatura_result.get("cardholders", [])
+    result["csv_conciliados"] = conciliados_to_csv(result["conciliados"])
+    result["csv_so_fatura"] = so_fatura_to_csv(result["so_fatura"])
+    result["csv_so_app"] = so_app_to_csv(result["so_app"])
     return result
 
 

@@ -5,9 +5,10 @@ interface Props {
   isLoading: boolean
   errorMessage: string | null
   onFileSelected: (file: File) => void
+  onSwitchMode?: () => void
 }
 
-export default function UploadView({ isLoading, errorMessage, onFileSelected }: Props) {
+export default function UploadView({ isLoading, errorMessage, onFileSelected, onSwitchMode }: Props) {
   const [isDragging, setIsDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -113,6 +114,12 @@ export default function UploadView({ isLoading, errorMessage, onFileSelected }: 
           Nada é salvo no servidor — o PDF é processado em memória e descartado assim que a
           resposta é enviada.
         </p>
+
+        {onSwitchMode && (
+          <button type="button" className="upload-card__switch" onClick={onSwitchMode}>
+            Conferir a fatura contra meu controlador de gastos →
+          </button>
+        )}
       </main>
     </div>
   )

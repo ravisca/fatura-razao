@@ -205,3 +205,24 @@
   color: var(--ink-faint);
   text-align: center;
 }
+
+.upload-card__switch {
+  display: block;
+  width: 100%;
+  margin: 20px 0 0;
+  padding: 12px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--green-700);
+  font-size: 13.5px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.upload-card__switch:hover {
+  border-color: var(--rust);
+  color: var(--rust);
+  background: rgba(181, 80, 42, 0.04);
+}

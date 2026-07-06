@@ -2,10 +2,13 @@ import { useCallback, useState } from 'react'
 import { FaturaResult, parseFatura, ApiError } from './api'
 import UploadView from './components/UploadView'
 import ResultsView from './components/ResultsView'
+import ReconcileView from './components/ReconcileView'
 
 type Status = 'idle' | 'loading' | 'error'
+type Mode = 'fatura' | 'reconcile'
 
 export default function App() {
+  const [mode, setMode] = useState<Mode>('fatura')
   const [status, setStatus] = useState<Status>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [result, setResult] = useState<FaturaResult | null>(null)
@@ -30,6 +33,10 @@ export default function App() {
     setErrorMessage(null)
   }, [])
 
+  if (mode === 'reconcile') {
+    return <ReconcileView onSwitchMode={() => setMode('fatura')} />
+  }
+
   if (result) {
     return <ResultsView result={result} onReset={reset} />
   }
@@ -39,6 +46,7 @@ export default function App() {
       isLoading={status === 'loading'}
       errorMessage={status === 'error' ? errorMessage : null}
       onFileSelected={handleFile}
+      onSwitchMode={() => setMode('reconcile')}
     />
   )
 }
