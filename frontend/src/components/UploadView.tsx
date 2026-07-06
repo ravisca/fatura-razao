@@ -56,7 +56,6 @@ export default function UploadView({ isLoading, errorMessage, onFileSelected }: 
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={onDrop}
-          onClick={() => !isLoading && inputRef.current?.click()}
           role="button"
           tabIndex={0}
           aria-disabled={isLoading}
@@ -76,6 +75,7 @@ export default function UploadView({ isLoading, errorMessage, onFileSelected }: 
             className="dropzone__input"
             onChange={(e) => handleFiles(e.target.files)}
             disabled={isLoading}
+            tabIndex={-1}
           />
 
           {isLoading ? (

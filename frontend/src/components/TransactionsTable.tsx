@@ -18,14 +18,23 @@ const SECTION_LABEL: Record<string, string> = {
 }
 
 export default function TransactionsTable({ transactions, cardholders }: Props) {
-  const [activeCard, setActiveCard] = useState<string>('todos')
+  const [selectedCards, setSelectedCards] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState('')
   const [sortKey, setSortKey] = useState<SortKey>(null)
   const [sortDir, setSortDir] = useState<SortDir>('desc')
 
+  function toggleCard(name: string) {
+    setSelectedCards((prev) => {
+      const next = new Set(prev)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
+      return next
+    })
+  }
+
   const filtered = useMemo(() => {
     let rows = transactions
-    if (activeCard !== 'todos') rows = rows.filter((t) => t.cartao === activeCard)
+    if (selectedCards.size > 0) rows = rows.filter((t) => selectedCards.has(t.cartao))
     if (search.trim()) {
       const q = search.trim().toLowerCase()
       rows = rows.filter((t) => t.estabelecimento.toLowerCase().includes(q))
@@ -38,7 +47,7 @@ export default function TransactionsTable({ transactions, cardholders }: Props) 
       })
     }
     return rows
-  }, [transactions, activeCard, search, sortKey, sortDir])
+  }, [transactions, selectedCards, search, sortKey, sortDir])
 
   function toggleSort(key: Exclude<SortKey, null>) {
     if (sortKey !== key) {
@@ -59,16 +68,17 @@ export default function TransactionsTable({ transactions, cardholders }: Props) 
       <div className="tx-toolbar">
         <div className="tx-tabs">
           <button
-            className={`tx-tab ${activeCard === 'todos' ? 'tx-tab--active' : ''}`}
-            onClick={() => setActiveCard('todos')}
+            className={`tx-tab ${selectedCards.size === 0 ? 'tx-tab--active' : ''}`}
+            onClick={() => setSelectedCards(new Set())}
           >
             Todos
           </button>
           {cardholders.map((name) => (
             <button
               key={name}
-              className={`tx-tab ${activeCard === name ? 'tx-tab--active' : ''}`}
-              onClick={() => setActiveCard(name)}
+              className={`tx-tab ${selectedCards.has(name) ? 'tx-tab--active' : ''}`}
+              onClick={() => toggleCard(name)}
+              aria-pressed={selectedCards.has(name)}
             >
               {name}
             </button>
